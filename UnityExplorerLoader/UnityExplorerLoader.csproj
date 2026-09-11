@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net472</TargetFramework>
+        <AssemblyName>UnityExplorerLoader</AssemblyName>
+        <RootNamespace>UnityExplorerLoader</RootNamespace>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+        <LangVersion>latest</LangVersion>
+        <AssemblySearchPaths>$(WOTR_PATH)\Wrath_Data\Managed\;$(AssemblySearchPaths)</AssemblySearchPaths>
+
+        <ResolveAssemblyReferenceIgnoreTargetFrameworkAttributeVersionMismatch>true</ResolveAssemblyReferenceIgnoreTargetFrameworkAttributeVersionMismatch>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Reference Include="UnityModManager">
+            <HintPath>$(WOTR_PATH)\Wrath_Data\Managed\UnityModManager\UnityModManager.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+
+        <!--
+            Файлы взяты из архива:
+            https://github.com/yukieiji/UnityExplorer/releases/latest/download/UnityExplorer.Standalone.Mono.zip
+            Должны лежать в папке libs рядом с этим .csproj.
+
+            <Private>True</Private> специально (в отличие от других .csproj в проекте) —
+            это заставит MSBuild скопировать эти .dll в папку сборки, а наш
+            DeployMod-таргет ниже скопирует уже всё оттуда в папку мода.
+
+            MonoMod-референсов тут больше нет: в этой сборке форка их, похоже,
+            запекли внутрь одной из двух длл. Если при сборке или в логе игры
+            всё же вылезет ошибка про отсутствующую MonoMod-сборку — тогда
+            подключим отдельно, скажешь мне текст ошибки.
+        -->
+        <Reference Include="UnityExplorer">
+            <HintPath>libs\UnityExplorer.STANDALONE.Mono.dll</HintPath>
+            <Private>True</Private>
+        </Reference>
+        <Reference Include="UniverseLib">
+            <HintPath>libs\UniverseLib.Mono.dll</HintPath>
+            <Private>True</Private>
+        </Reference>
+    </ItemGroup>
+
+    <Target Name="DeployMod" AfterTargets="Build">
+        <PropertyGroup>
+            <ModFolder>$(WOTR_PATH)\Mods\$(AssemblyName)</ModFolder>
+        </PropertyGroup>
+
+        <Message Importance="High" Text="Начало деплоя мода в: $(ModFolder)" />
+
+        <MakeDir Directories="$(ModFolder)" />
+
+        <!-- Копируем ВСЕ .dll из папки сборки (а не только AssemblyName.dll,
+             как в шаблоне AbilityPanelResize) - нам нужно, чтобы зависимости
+             UnityExplorer/UniverseLib/MonoMod легли рядом с нашим мод-DLL. -->
+        <ItemGroup>
+            <DeployFiles Include="$(OutputPath)*.dll" />
+        </ItemGroup>
+        <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(ModFolder)" />
+
+        <Copy SourceFiles="Info.json" DestinationFolder="$(ModFolder)" />
+
+        <Message Importance="High" Text="Мод успешно скопирован и готов к запуску!" />
+    </Target>
+</Project>

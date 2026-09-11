@@ -1,0 +1,10 @@
+{
+  "Id": "UnityExplorerLoader",
+  "DisplayName": "UnityExplorer Loader",
+  "Version": "0.0.1",
+  "Author": "DeCopiDoge1966",
+  "AssemblyName": "UnityExplorerLoader.dll",
+  "EntryMethod": "UnityExplorerLoader.Main.Load",
+  "Requirements": [],
+  "LoadAfter": []
+}

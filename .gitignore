@@ -1,0 +1,13 @@
+# Rider / JetBrains
+.idea/
+*.sln.doc/
+
+
+# Build output
+[Bb]in/
+[Oo]bj/
+*.user
+*.userprefs
+
+# Libraries 
+# libs/
