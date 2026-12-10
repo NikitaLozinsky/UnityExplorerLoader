@@ -12,9 +12,8 @@
 
 ### Why Use It?
 
-Normally, loading UnityExplorer unconditionally at game startup consumes memory and initializes its UI even during regular gameplay when debugging tools are not needed. **UnityExplorerLoader** solves this with:
-
-- **Lazy startup:** On game launch, the mod only registers its UMM callbacks (`OnToggle` and `OnGUI`) and does not start UnityExplorer until you explicitly enable the mod in the UMM menu.
+- **Run UnityExplorer alongside Unity Mod Manager:** Normally, Unity games on Windows cannot cleanly run two separate mod loaders or injection frameworks at the same time (such as **Unity Mod Manager** alongside **BepInEx**, **MelonLoader**, or a standalone **Unity Doorstop** setup for UnityExplorer). Because competing loaders hook into the same startup entry point (typically via `winhttp.dll` / Doorstop proxying or conflicting Mono runtime bootstrap hooks), installing both causes them to overwrite each other or prevents the game from launching at all — forcing you to choose between UMM mods and UnityExplorer. **UnityExplorerLoader** eliminates this conflict at the root by loading the standalone UnityExplorer assemblies **directly inside Unity Mod Manager** as a regular UMM mod, so UMM remains the single loader and UnityExplorer runs side by side with all your UMM mods.
+- **Lazy startup:** On game launch, the mod only registers its UMM callbacks (`OnToggle` and `OnGUI`) and does not start UnityExplorer until you explicitly enable the mod in the UMM menu, saving memory during normal gameplay when debugging tools are not needed.
 - **Quick show/hide controls:** Once started, you can show or hide the UnityExplorer overlay from the mod's UMM settings panel (or hide it by toggling the mod off).
 - **Decoupled `libs/` loading:** `UnityExplorer.STANDALONE.Mono.dll` and `UniverseLib.Mono.dll` are stored in the `libs/` directory and resolved dynamically via `AppDomain.CurrentDomain.AssemblyResolve`. You can swap or update UnityExplorer by replacing the `.dll` files in `Mods/UnityExplorerLoader/libs/` without rebuilding the mod.
 
@@ -62,9 +61,8 @@ Building automatically executes the `DeployMod` MSBuild target, which copies `Un
 
 ### Зачем он нужен?
 
-При обычном подключении UnityExplorer загружается сразу при старте игры и занимает память, даже если во время игры инспектор не нужен. **UnityExplorerLoader** решает эту проблему:
-
-- **Отложенный запуск:** при старте игры мод лишь регистрирует обработчики UMM (`OnToggle` и `OnGUI`) и не запускает UnityExplorer, пока вы сами не включите мод в меню UMM.
+- **Параллельный запуск UnityExplorer и Unity Mod Manager:** Обычно в Unity-играх под Windows нельзя одновременно запустить два независимых загрузчика модов или инжектора (например, **Unity Mod Manager** вместе с **BepInEx**, **MelonLoader** или отдельной Doorstop-сборкой UnityExplorer). Поскольку конкурирующие загрузчики перехватывают одну и ту же точку входа при старте игры (через proxy-библиотеки вроде `winhttp.dll` / Unity Doorstop или конфликтующие хуки инициализации Mono-среды), их одновременная установка приводит к перезаписи загрузчика, ошибкам инициализации или к тому, что игра просто перестаёт запускаться — из-за чего приходится выбирать между модами на UMM и UnityExplorer. **UnityExplorerLoader** устраняет эту проблему на корню: он запускает standalone-версию UnityExplorer **напрямую из самого Unity Mod Manager** как обычный UMM-мод. В игре остаётся один загрузчик (UMM), и UnityExplorer работает параллельно со всеми остальными UMM-модами.
+- **Отложенный запуск:** при старте игры мод лишь регистрирует обработчики UMM (`OnToggle` и `OnGUI`) и не запускает UnityExplorer, пока вы сами не включите мод в меню UMM — это экономит память во время обычной игры, когда инспектор не нужен.
 - **Удобное управление окном:** после запуска видимость меню UnityExplorer можно быстро переключать кнопкой в панели мода в UMM (или скрывать выключением тумблера мода).
 - **Отдельная папка `libs/`:** сборки `UnityExplorer.STANDALONE.Mono.dll` и `UniverseLib.Mono.dll` вынесены в подпапку `libs/` и подгружаются динамически через `AppDomain.CurrentDomain.AssemblyResolve`. Чтобы обновить UnityExplorer, достаточно заменить `.dll` в `Mods/UnityExplorerLoader/libs/` без пересборки самого мода.
 
