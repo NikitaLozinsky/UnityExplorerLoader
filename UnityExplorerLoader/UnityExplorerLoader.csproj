@@ -15,28 +15,20 @@
             <HintPath>$(WOTR_PATH)\Wrath_Data\Managed\UnityModManager\UnityModManager.dll</HintPath>
             <Private>False</Private>
         </Reference>
+        <Reference Include="UnityEngine.CoreModule">
+            <Private>False</Private>
+        </Reference>
+        <Reference Include="UnityEngine.IMGUIModule">
+            <Private>False</Private>
+        </Reference>
 
-        <!--
-            Файлы взяты из архива:
-            https://github.com/yukieiji/UnityExplorer/releases/latest/download/UnityExplorer.Standalone.Mono.zip
-            Должны лежать в папке libs рядом с этим .csproj.
-
-            <Private>True</Private> специально (в отличие от других .csproj в проекте) —
-            это заставит MSBuild скопировать эти .dll в папку сборки, а наш
-            DeployMod-таргет ниже скопирует уже всё оттуда в папку мода.
-
-            MonoMod-референсов тут больше нет: в этой сборке форка их, похоже,
-            запекли внутрь одной из двух длл. Если при сборке или в логе игры
-            всё же вылезет ошибка про отсутствующую MonoMod-сборку — тогда
-            подключим отдельно, скажешь мне текст ошибки.
-        -->
         <Reference Include="UnityExplorer">
             <HintPath>libs\UnityExplorer.STANDALONE.Mono.dll</HintPath>
-            <Private>True</Private>
+            <Private>False</Private>
         </Reference>
         <Reference Include="UniverseLib">
             <HintPath>libs\UniverseLib.Mono.dll</HintPath>
-            <Private>True</Private>
+            <Private>False</Private>
         </Reference>
     </ItemGroup>
 
@@ -49,16 +41,15 @@
 
         <MakeDir Directories="$(ModFolder)" />
 
-        <!-- Копируем ВСЕ .dll из папки сборки (а не только AssemblyName.dll,
-             как в шаблоне AbilityPanelResize) - нам нужно, чтобы зависимости
-             UnityExplorer/UniverseLib/MonoMod легли рядом с нашим мод-DLL. -->
         <ItemGroup>
             <DeployFiles Include="$(OutputPath)*.dll" />
+            <LibsFiles Include="libs\**\*.*" />
         </ItemGroup>
         <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(ModFolder)" />
+        <Copy SourceFiles="@(LibsFiles)" DestinationFolder="$(ModFolder)\libs\%(RecursiveDir)" />
 
         <Copy SourceFiles="Info.json" DestinationFolder="$(ModFolder)" />
 
-        <Message Importance="High" Text="Мод успешно скопирован и готов к запуску!" />
+        <Message Importance="High" Text="Мод успешно скопирован и готов к запуску! Версию UnityExplorer можно сменить, просто заменив .dll в $(ModFolder)\libs" />
     </Target>
 </Project>

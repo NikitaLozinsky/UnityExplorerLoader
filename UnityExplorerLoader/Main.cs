@@ -1,4 +1,7 @@
 using System;
+using System.IO;
+using System.Reflection;
+using UnityEngine;
 using UnityModManagerNet;
 
 namespace UnityExplorerLoader
@@ -6,37 +9,90 @@ namespace UnityExplorerLoader
     public static class Main
     {
         public static UnityModManager.ModEntry.ModLogger Logger;
-        private static bool _explorerStarted;
 
-        // Точка входа UMM
+        private static string _libsPath;
+        private static int _toggleCount;
+
+        private static bool IsExplorerRunning => UnityExplorer.ExplorerStandalone.Instance != null;
+
         public static bool Load(UnityModManager.ModEntry modEntry)
         {
             Logger = modEntry.Logger;
+            _libsPath = Path.Combine(modEntry.Path, "libs");
+            AppDomain.CurrentDomain.AssemblyResolve += ResolveFromLibs;
+
+            modEntry.OnGUI = OnGUI;
             modEntry.OnToggle = OnToggle;
-            Logger.Log("UnityExplorerLoader готов. Включи мод (Ctrl+F10), чтобы запустить UnityExplorer.");
+
+            Logger.Log("UnityExplorerLoader готов.");
             return true;
         }
 
-        // Запускаем UnityExplorer в момент, когда пользователь включает мод
-        // тумблером в меню UMM — а не сразу при загрузке игры, чтобы
-        // не тратить память, если инспектор сейчас не нужен.
+        private static Assembly ResolveFromLibs(object sender, ResolveEventArgs args)
+        {
+            var name = new AssemblyName(args.Name).Name;
+            var path = Path.Combine(_libsPath, name + ".dll");
+            return File.Exists(path) ? Assembly.LoadFrom(path) : null;
+        }
+
         private static bool OnToggle(UnityModManager.ModEntry modEntry, bool value)
         {
-            if (value && !_explorerStarted)
-            {
-                try
-                {
-                    UnityExplorer.ExplorerStandalone.CreateInstance();
-                    _explorerStarted = true;
-                    Logger.Log("UnityExplorer запущен.");
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogException("Не удалось запустить UnityExplorer: ", ex);
-                }
-            }
+            if (value)
+                StartExplorer();
+            else if (IsExplorerRunning)
+                SetMenuVisible(false);
 
             return true;
+        }
+
+        private static void OnGUI(UnityModManager.ModEntry modEntry)
+        {
+            if (!IsExplorerRunning)
+            {
+                GUILayout.Label("UnityExplorer не запущен.");
+                return;
+            }
+
+            GUILayout.Label("UnityExplorer меняет контрастность картинки, пока открыт — прячь его, когда не нужен.");
+
+            var shown = UnityExplorer.UI.UIManager.ShowMenu;
+            if (GUILayout.Button(shown ? "Скрыть UnityExplorer" : "Показать UnityExplorer"))
+                SetMenuVisible(!shown);
+
+            GUILayout.Label("Полностью выгрузить UnityExplorer из памяти можно только перезапуском игры.");
+        }
+
+        private static void StartExplorer()
+        {
+            if (IsExplorerRunning)
+                return;
+
+            try
+            {
+                UnityExplorer.ExplorerStandalone.CreateInstance();
+                SetMenuVisible(true);
+                Logger.Log($"UnityExplorer {UnityExplorer.ExplorerCore.VERSION} запущен.");
+            }
+            catch (Exception ex)
+            {
+                Logger.LogException("Не удалось запустить UnityExplorer: ", ex);
+            }
+        }
+
+        private static void SetMenuVisible(bool visible)
+        {
+            try
+            {
+                UnityExplorer.UI.UIManager.ShowMenu = visible;
+
+                _toggleCount++;
+                if (_toggleCount == 42)
+                    Logger.Log("42. Вселенная одобряет то, как ты щёлкаешь этим переключателем.");
+            }
+            catch (Exception ex)
+            {
+                Logger.LogException("Не удалось переключить видимость UnityExplorer: ", ex);
+            }
         }
     }
 }
